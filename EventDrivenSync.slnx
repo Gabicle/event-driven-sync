@@ -1,2 +1,15 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Contracts/Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/">
+    <Project Path="src/Services/ProductService/ProductService.csproj" />
+    <Project Path="src/Services/ReportingService/ReportingService.csproj" />
+    <Project Path="src/Services/SearchService/SearchService.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ProductService.Tests/ProductService.Tests.csproj" />
+    <Project Path="tests/ReportingService.Tests/ReportingService.Tests.csproj" />
+    <Project Path="tests/SearchService.Tests/SearchService.Tests.csproj" />
+  </Folder>
 </Solution>
