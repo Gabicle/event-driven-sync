@@ -1,6 +1,9 @@
+using FluentValidation;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using ProductService.Data;
+using ProductService.Features.CreateProduct;
+using ProductService.Features.UpdateProduct;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,10 +15,17 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<ProductDbContext>(options =>
     options.UseSqlite("Data Source=products.db"));
 
+// Validators
+builder.Services.AddScoped<IValidator<CreateProductRequest>, CreateProductValidator>();
+builder.Services.AddScoped<IValidator<UpdateProductRequest>, UpdateProductValidator>();
+
+// Handlers
+builder.Services.AddScoped<CreateProductHandler>();
+builder.Services.AddScoped<UpdateProductHandler>();
+
 // MassTransit
 builder.Services.AddMassTransit(x =>
 {
-    // Outbox using our DbContext
     x.AddEntityFrameworkOutbox<ProductDbContext>(o =>
     {
         o.UseSqlite();
@@ -45,6 +55,37 @@ builder.Services.AddMassTransit(x =>
 });
 
 var app = builder.Build();
+
+// Global exception handler
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.ContentType = "application/json";
+
+        var error = context.Features
+            .Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+
+        if (error is not null)
+        {
+            var logger = context.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            logger.LogError(
+                error.Error,
+                "Unhandled exception: {Message}",
+                error.Error.Message
+            );
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                status = 500,
+                message = "An unexpected error occurred. Please try again later."
+            });
+        }
+    });
+});
 
 // Auto migrate on startup
 using (var scope = app.Services.CreateScope())
