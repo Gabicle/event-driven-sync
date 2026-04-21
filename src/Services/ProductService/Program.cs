@@ -13,7 +13,7 @@ builder.Services.AddOpenApi();
 
 // Database
 builder.Services.AddDbContext<ProductDbContext>(options =>
-    options.UseSqlite("Data Source=products.db"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("ProductDb")));
 
 // Validators
 builder.Services.AddScoped<IValidator<CreateProductRequest>, CreateProductValidator>();
@@ -23,14 +23,17 @@ builder.Services.AddScoped<IValidator<UpdateProductRequest>, UpdateProductValida
 builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<UpdateProductHandler>();
 
-// MassTransit
 builder.Services.AddMassTransit(x =>
 {
     x.AddEntityFrameworkOutbox<ProductDbContext>(o =>
     {
-        o.UseSqlite();
+        o.UsePostgres();
         o.QueryDelay = TimeSpan.FromSeconds(1);
         o.DuplicateDetectionWindow = TimeSpan.FromMinutes(30);
+
+        // Ensures publish never blocks the HTTP request
+        // Always goes through background process
+        o.UseBusOutbox();
     });
 
     x.UsingRabbitMq((context, cfg) =>
