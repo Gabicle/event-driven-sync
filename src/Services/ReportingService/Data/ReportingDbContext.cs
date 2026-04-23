@@ -36,6 +36,8 @@ public class ReportingDbContext : DbContext
             entity.HasIndex(p => p.ProductId);
 
             entity.HasIndex(p => p.OccurredAt);
+
+            entity.HasIndex(p => p.MessageId).IsUnique();
         });
     }
 }
